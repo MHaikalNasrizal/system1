@@ -147,21 +147,16 @@ Route::middleware('auth')->group(function () {
         });
     });
 
-    // Liveness Detection Routes (Authenticated)
-    Route::prefix('liveness')->name('liveness.')->group(function () {
-        Route::get('/register', [LivenessController::class, 'showLivenessRegister'])->name('register');
-        Route::post('/register', [LivenessController::class, 'processLivenessRegister'])->name('register.process');
-        Route::get('/test', function () {
-            return view('liveness.test');
-        })->name('test');
-    });
-});
-
 // Liveness Detection Routes (Public Access)
 Route::prefix('liveness')->name('liveness.')->group(function () {
+    Route::get('/register', [LivenessController::class, 'showLivenessRegister'])->name('register');
+    Route::post('/register', [LivenessController::class, 'processLivenessRegister'])->name('register.process');
     Route::get('/login', [LivenessController::class, 'showLivenessLogin'])->name('login');
     Route::post('/login', [LivenessController::class, 'processLivenessLogin'])->name('login.process');
     Route::get('/instructions', [LivenessController::class, 'getLivenessInstructions'])->name('instructions');
+    Route::get('/test', function () {
+        return view('liveness.test');
+    })->name('test');
 });
 
 // Facial Login Routes (Public Access)
