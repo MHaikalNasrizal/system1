@@ -88,7 +88,7 @@
             <div>
                 <x-input-label for="facial_email" :value="__('Email')" />
                 <x-text-input id="facial_email" class="block mt-1 w-full" type="email" name="email" required />
-                <x-input-error id="facial_email_error" class="mt-2" />
+                <x-input-error :messages="[]" id="facial_email_error" class="mt-2" />
             </div>
 
             <!-- Camera Section -->
@@ -184,7 +184,7 @@
             <div>
                 <x-input-label for="liveness_email" :value="__('Email')" />
                 <x-text-input id="liveness_email" class="block mt-1 w-full" type="email" name="email" required />
-                <x-input-error id="liveness_email_error" class="mt-2" />
+                <x-input-error :messages="[]" id="liveness_email_error" class="mt-2" />
             </div>
 
             <!-- Liveness Instructions -->
