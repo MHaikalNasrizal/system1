@@ -146,6 +146,7 @@ Route::middleware('auth')->group(function () {
             Route::post('/bulk', [FacialRegisterController::class, 'processBulkRegister'])->name('bulk.process');
         });
     });
+});
 
 // Liveness Detection Routes (Public Access)
 Route::prefix('liveness')->name('liveness.')->group(function () {

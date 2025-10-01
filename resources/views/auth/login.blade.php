@@ -76,7 +76,7 @@
             <p class="text-sm text-gray-600 mb-6">Secure login with advanced facial verification</p>
 
             <a href="{{ route('liveness.login') }}"
-                class="inline-flex items-center justify-center w-full px-6 py-3 bg-gradient-to-r from-green-600 to-blue-600 text-white font-medium rounded-lg hover:from-green-700 hover:to-blue-700 transition-all duration-200 transform hover:scale-105 shadow-lg">
+                class="inline-flex items-center justify-center w-full px-6 py-3 bg-gradient-to-r from-green-600 to-blue-600 text-gray-900 font-medium rounded-lg hover:from-green-700 hover:to-blue-700 transition-all duration-200 transform hover:scale-105 shadow-lg">
                 <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                         d="M13 10V3L4 14h7v7l9-11h-7z" />
@@ -89,8 +89,8 @@
     <!-- Quick Links -->
     <div class="mt-6 text-center text-sm">
         <div class="space-x-4">
-            <a href="{{ route('register') }}" class="text-gray-600 hover:text-gray-900">Don't have an account?</a>
-            <a href="{{ route('liveness.register') }}" class="text-green-600 hover:text-green-700">Register with Liveness</a>
+            <a href="{{ route('register') }}" class="text-gray-600 hover:text-gray-900 underline">Don't have an
+                account?</a>
         </div>
     </div>
 
@@ -98,6 +98,8 @@
     <script>
         // Login method switching
         function showLoginMethod(method) {
+            console.log('showLoginMethod called with:', method);
+
             // Hide all login methods
             document.querySelectorAll('.login-method').forEach(el => el.classList.add('hidden'));
 
@@ -107,11 +109,22 @@
             });
 
             // Show selected method
-            document.getElementById(method + '-login').classList.remove('hidden');
+            const targetElement = document.getElementById(method + '-login');
+            if (targetElement) {
+                targetElement.classList.remove('hidden');
+                console.log('Showing element:', method + '-login');
+            } else {
+                console.error('Element not found:', method + '-login');
+            }
 
             // Update active button
             const activeBtn = document.getElementById('btn-' + method);
-            activeBtn.className = 'flex-1 py-2 px-4 rounded-md text-sm font-medium transition-colors duration-200 bg-white text-gray-900 shadow-sm';
+            if (activeBtn) {
+                activeBtn.className = 'flex-1 py-2 px-4 rounded-md text-sm font-medium transition-colors duration-200 bg-white text-gray-900 shadow-sm';
+                console.log('Updated button:', 'btn-' + method);
+            } else {
+                console.error('Button not found:', 'btn-' + method);
+            }
         }
 
         // Initialize on load
@@ -123,6 +136,19 @@
     <style>
         .login-method {
             transition: opacity 0.3s ease-in-out;
+        }
+
+        /* Ensure buttons are visible */
+        button[id^="btn-"] {
+            display: flex !important;
+            align-items: center;
+            justify-content: center;
+            min-height: 40px;
+            border: 1px solid #e5e7eb;
+        }
+
+        .login-method.hidden {
+            display: none;
         }
     </style>
 </x-guest-layout>
