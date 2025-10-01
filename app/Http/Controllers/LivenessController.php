@@ -38,10 +38,10 @@ class LivenessController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users'],
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
-            'face_images' => 'required|array|min:3|max:5',
+            'face_images' => 'required|array|min:1|max:5',
             'face_images.*' => 'required|string', // Base64 images
-            'liveness_actions' => 'required|array|min:3',
-            'liveness_actions.*' => 'required|in:blink,smile,turn_left,turn_right,nod'
+            'liveness_actions' => 'array|min:1',
+            'liveness_actions.*' => 'in:blink,smile,turn_left,turn_right,nod'
         ]);
 
         if ($validator->fails()) {
@@ -56,19 +56,9 @@ class LivenessController extends Controller
             $faceImages = $request->input('face_images');
             $livenessActions = $request->input('liveness_actions');
 
-            Log::info('Liveness registration started', [
-                'user_data' => [
-                    'name' => $request->name,
-                    'email' => $request->email
-                ],
-                'face_images_count' => count($faceImages),
-                'liveness_actions' => $livenessActions
-            ]);
+            Log::info('Liveness registration started for: ' . $request->email);
 
             // Test Azure Face API connectivity first
-            Log::info('Testing Azure Face API connectivity...');
-
-            // Try a simple detection on the first image to verify API is working
             $testImage = $faceImages[0];
             if (strpos($testImage, 'data:image') === 0) {
                 $testImage = substr($testImage, strpos($testImage, ',') + 1);
@@ -83,25 +73,11 @@ class LivenessController extends Controller
                 ], 503);
             }
 
-            Log::info('Azure Face API connectivity test passed', [
-                'test_faces_detected' => count($testResult)
-            ]);
-
             // Validate each face image for liveness
             $validatedFaces = [];
             $livenessScores = [];
 
-            Log::info('Starting face validation', [
-                'image_count' => count($faceImages),
-                'actions' => $livenessActions
-            ]);
-
             foreach ($faceImages as $index => $imageData) {
-                Log::info("Processing face image {$index}", [
-                    'action' => $livenessActions[$index] ?? 'unknown',
-                    'image_size_before' => strlen($imageData)
-                ]);
-
                 // Remove data URL prefix if present
                 if (strpos($imageData, 'data:image') === 0) {
                     $imageData = substr($imageData, strpos($imageData, ',') + 1);
@@ -110,29 +86,14 @@ class LivenessController extends Controller
                 // Validate image quality
                 $imageBytes = base64_decode($imageData);
                 if ($imageBytes === false || strlen($imageBytes) < 1000) {
-                    Log::error("Image quality validation failed for frame {$index}", [
-                        'decode_success' => $imageBytes !== false,
-                        'image_size' => $imageBytes ? strlen($imageBytes) : 0
-                    ]);
-
                     return response()->json([
                         'success' => false,
                         'message' => "Invalid image quality for frame " . ($index + 1)
                     ], 400);
                 }
 
-                Log::info("Image quality validated for frame {$index}", [
-                    'decoded_size' => strlen($imageBytes)
-                ]);
-
                 // Detect faces with Azure API
                 $result = $this->faceApiService->detectFaces($imageData, [], true, true);
-
-                Log::info("Face detection result for image {$index}", [
-                    'faces_detected' => $result ? count($result) : 0,
-                    'result_type' => gettype($result),
-                    'is_null' => $result === null
-                ]);
 
                 if (empty($result)) {
                     return response()->json([
@@ -165,12 +126,6 @@ class LivenessController extends Controller
             // Calculate average liveness score
             $avgLivenessScore = array_sum($livenessScores) / count($livenessScores);
 
-            Log::info('Liveness validation completed', [
-                'avg_liveness_score' => $avgLivenessScore,
-                'min_required_score' => config('azure.face_api.liveness.min_score', 0.7),
-                'validated_faces_count' => count($validatedFaces)
-            ]);
-
             if ($avgLivenessScore < config('azure.face_api.liveness.min_score', 0.7)) {
                 return response()->json([
                     'success' => false,
@@ -178,21 +133,11 @@ class LivenessController extends Controller
                 ], 400);
             }
 
-            Log::info('Creating new user', [
-                'name' => $request->name,
-                'email' => $request->email
-            ]);
-
             // Create user
             $user = User::create([
                 'name' => $request->name,
                 'email' => $request->email,
                 'password' => Hash::make($request->password),
-            ]);
-
-            Log::info('User created successfully', [
-                'user_id' => $user->id,
-                'email' => $user->email
             ]);
 
             // Store face data
@@ -205,19 +150,8 @@ class LivenessController extends Controller
                 'registered_at' => now()->toISOString()
             ];
 
-            Log::info('Prepared face metadata', [
-                'primary_face_id' => $validatedFaces[0]['faceId'] ?? 'missing',
-                'faces_count' => count($validatedFaces),
-                'metadata_size' => strlen(json_encode($faceMetadata))
-            ]);
-
             // Save face images
             $faceImagePaths = [];
-            Log::info('Starting to save face images', [
-                'user_id' => $user->id,
-                'images_to_save' => count($faceImages)
-            ]);
-
             foreach ($faceImages as $index => $imageData) {
                 // Handle data URL prefix
                 $cleanImageData = $imageData;
@@ -227,45 +161,18 @@ class LivenessController extends Controller
 
                 $imageBytes = base64_decode($cleanImageData);
                 $path = 'liveness_faces/' . $user->id . '_frame_' . ($index + 1) . '_' . time() . '.jpg';
-
-                Log::info("Saving image {$index}", [
-                    'path' => $path,
-                    'size' => strlen($imageBytes)
-                ]);
-
                 Storage::disk('public')->put($path, $imageBytes);
                 $faceImagePaths[] = $path;
             }
 
-            Log::info('Face images saved successfully', [
-                'paths_count' => count($faceImagePaths),
-                'paths' => $faceImagePaths
-            ]);
-
             // Update user with face data
-            Log::info('Updating user with face data', [
-                'user_id' => $user->id,
-                'primary_image_path' => $faceImagePaths[0] ?? 'none',
-                'metadata_keys' => array_keys($faceMetadata)
-            ]);
-
             $user->update([
                 'azure_person_id' => json_encode($faceMetadata),
                 'face_image_path' => $faceImagePaths[0], // Primary image
                 'face_registered_at' => now()
             ]);
 
-            Log::info('User updated successfully with face data', [
-                'user_id' => $user->id,
-                'azure_person_id_length' => strlen($user->azure_person_id),
-                'face_registered_at' => $user->face_registered_at
-            ]);
-
-            Log::info('Liveness registration completed', [
-                'user_id' => $user->id,
-                'liveness_score' => $avgLivenessScore,
-                'actions' => $livenessActions
-            ]);
+            Log::info('Liveness registration completed for user: ' . $user->id);
 
             return response()->json([
                 'success' => true,
@@ -278,27 +185,11 @@ class LivenessController extends Controller
             ]);
 
         } catch (\Exception $e) {
-            Log::error('Liveness registration error', [
-                'message' => $e->getMessage(),
-                'trace' => $e->getTraceAsString(),
-                'file' => $e->getFile(),
-                'line' => $e->getLine(),
-                'request_data' => [
-                    'name' => $request->input('name'),
-                    'email' => $request->input('email'),
-                    'face_images_count' => count($request->input('face_images', [])),
-                    'liveness_actions' => $request->input('liveness_actions', [])
-                ]
-            ]);
+            Log::error('Liveness registration error: ' . $e->getMessage());
 
             return response()->json([
                 'success' => false,
-                'message' => 'Registration failed: ' . $e->getMessage(),
-                'debug_info' => [
-                    'error_type' => get_class($e),
-                    'error_code' => $e->getCode(),
-                    'timestamp' => now()->toISOString()
-                ]
+                'message' => 'Registration failed: ' . $e->getMessage()
             ], 500);
         }
     }
@@ -316,13 +207,25 @@ class LivenessController extends Controller
      */
     public function processLivenessLogin(Request $request)
     {
-        $validator = Validator::make($request->all(), [
-            'email' => 'required|email',
-            'face_images' => 'required|array|min:2|max:4',
-            'face_images.*' => 'required|string',
-            'liveness_actions' => 'required|array|min:2',
-            'liveness_actions.*' => 'required|in:blink,smile,turn_left,turn_right,nod'
-        ]);
+        // Check if this is simple mode (single image) or complex mode (multiple images)
+        $isSimpleMode = $request->input('simple_mode', false) || $request->has('face_image');
+
+        if ($isSimpleMode) {
+            // Simple mode validation - single image
+            $validator = Validator::make($request->all(), [
+                'email' => 'required|email',
+                'face_image' => 'required|string'
+            ]);
+        } else {
+            // Complex mode validation - multiple images and actions
+            $validator = Validator::make($request->all(), [
+                'email' => 'required|email',
+                'face_images' => 'required|array|min:2|max:4',
+                'face_images.*' => 'required|string',
+                'liveness_actions' => 'required|array|min:2',
+                'liveness_actions.*' => 'required|in:blink,smile,turn_left,turn_right,nod'
+            ]);
+        }
 
         if ($validator->fails()) {
             return response()->json([
@@ -334,8 +237,6 @@ class LivenessController extends Controller
 
         try {
             $email = $request->input('email');
-            $faceImages = $request->input('face_images');
-            $livenessActions = $request->input('liveness_actions');
 
             // Find user
             $user = User::where('email', $email)->first();
@@ -346,6 +247,127 @@ class LivenessController extends Controller
                     'message' => 'User not found or face not registered.'
                 ], 404);
             }
+
+            if ($isSimpleMode) {
+                return $this->processSimpleLogin($request, $user);
+            } else {
+                return $this->processComplexLogin($request, $user);
+            }
+
+        } catch (\Exception $e) {
+            Log::error('Liveness login error', [
+                'error' => $e->getMessage(),
+                'trace' => $e->getTraceAsString()
+            ]);
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Login failed due to a system error.'
+            ], 500);
+        }
+    }
+
+    /**
+     * Process simple login with single image
+     */
+    private function processSimpleLogin(Request $request, User $user)
+    {
+        $faceImage = $request->input('face_image');
+
+        // Clean base64 data
+        if (strpos($faceImage, 'data:image') === 0) {
+            $faceImage = substr($faceImage, strpos($faceImage, ',') + 1);
+        }
+
+        // Validate image
+        $imageBytes = base64_decode($faceImage);
+        if ($imageBytes === false || strlen($imageBytes) < 1000) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Invalid image quality'
+            ], 400);
+        }
+
+        // Detect faces in the image
+        $result = $this->faceApiService->detectFaces($faceImage, [], true, true);
+
+        if (!$result || count($result) === 0) {
+            return response()->json([
+                'success' => false,
+                'message' => 'No face detected in the image'
+            ], 400);
+        }
+
+        if (count($result) > 1) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Multiple faces detected. Please ensure only one face is visible'
+            ], 400);
+        }
+
+        $detectedFace = $result[0];
+
+        // Get registered face data
+        $registeredFaceData = json_decode($user->azure_person_id, true);
+
+        if (!$registeredFaceData || !isset($registeredFaceData['primary_face_id'])) {
+            return response()->json([
+                'success' => false,
+                'message' => 'User face registration data is invalid'
+            ], 400);
+        }
+
+        // Verify the face against registered face
+        $verificationResult = $this->faceApiService->verifyFaces(
+            $registeredFaceData['primary_face_id'],
+            $detectedFace['faceId']
+        );
+
+        if (!$verificationResult || !$verificationResult['isIdentical']) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Face verification failed. Please try again'
+            ], 401);
+        }
+
+        // Check confidence level
+        $confidence = $verificationResult['confidence'] ?? 0;
+        if ($confidence < 0.6) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Face match confidence too low. Please try again with better lighting'
+            ], 401);
+        }
+
+        // Login successful
+        Auth::login($user);
+
+        Log::info('Simple liveness login successful', [
+            'user_id' => $user->id,
+            'email' => $user->email,
+            'confidence' => $confidence
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Login successful',
+            'user' => [
+                'id' => $user->id,
+                'name' => $user->name,
+                'email' => $user->email
+            ],
+            'redirect' => '/dashboard'
+        ]);
+    }
+
+    /**
+     * Process complex login with multiple images and liveness actions
+     */
+    private function processComplexLogin(Request $request, User $user)
+    {
+        try {
+            $faceImages = $request->input('face_images');
+            $livenessActions = $request->input('liveness_actions');
 
             $registeredFaceData = json_decode($user->azure_person_id, true);
 
