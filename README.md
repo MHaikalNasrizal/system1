@@ -42,6 +42,8 @@ A comprehensive Laravel application featuring advanced facial recognition and li
 
 ## ⚡ Installation
 
+> **📋 Quick Start:** Looking for a brief installation checklist? Check out [INSTALLATION_PROGRESS.md](INSTALLATION_PROGRESS.md) for a step-by-step progress guide.
+
 ### 1. Clone the Repository
 ```bash
 git clone https://github.com/yourusername/laravel-face-auth.git
