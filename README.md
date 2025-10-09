@@ -76,6 +76,8 @@ For detailed installation instructions, see **[INSTALLATION.md](INSTALLATION.md)
 
 ## 🔧 Quick Setup
 
+> **📋 Quick Start:** Looking for a brief installation checklist? Check out [INSTALLATION_PROGRESS.md](INSTALLATION_PROGRESS.md) for a step-by-step progress guide.
+
 ### 1. Clone the Repository
 
 ```bash
