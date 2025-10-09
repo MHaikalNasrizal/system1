@@ -11,11 +11,23 @@ echo str_repeat("=", 60) . "\n\n";
 $requirements = [
     'PHP Version' => '8.1.0',
     'Extensions' => [
-        'openssl', 'pdo', 'mbstring', 'tokenizer', 'xml', 'ctype', 
-        'json', 'bcmath', 'curl', 'fileinfo', 'gd', 'zip'
+        'openssl',
+        'pdo',
+        'mbstring',
+        'tokenizer',
+        'xml',
+        'ctype',
+        'json',
+        'bcmath',
+        'curl',
+        'fileinfo',
+        'gd',
+        'zip'
     ],
     'Optional Extensions' => [
-        'redis', 'imagick', 'intl'
+        'redis',
+        'imagick',
+        'intl'
     ]
 ];
 
@@ -121,7 +133,7 @@ echo str_repeat("-", 30) . "\n";
 
 if (file_exists('.env')) {
     echo "✅ .env file exists\n";
-    
+
     // Check key environment variables
     $envVars = [
         'APP_KEY' => 'Application encryption key',
@@ -129,7 +141,7 @@ if (file_exists('.env')) {
         'AZURE_FACE_API_ENDPOINT' => 'Azure Face API endpoint',
         'AZURE_FACE_API_KEY' => 'Azure Face API key'
     ];
-    
+
     foreach ($envVars as $var => $description) {
         $value = $_ENV[$var] ?? getenv($var);
         if (!empty($value)) {
@@ -153,7 +165,7 @@ echo str_repeat("-", 30) . "\n";
 // Check if running via web server
 if (isset($_SERVER['HTTP_HOST'])) {
     echo "✅ Running via web server\n";
-    
+
     // Check HTTPS
     if (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on') {
         echo "✅ HTTPS is enabled (required for camera access)\n";
@@ -203,24 +215,25 @@ if (empty($errors)) {
     foreach ($errors as $error) {
         echo "   • {$error}\n";
     }
-    
+
     if (!empty($warnings)) {
         echo "\n⚠️  " . count($warnings) . " warnings found:\n";
         foreach ($warnings as $warning) {
             echo "   • {$warning}\n";
         }
     }
-    
+
     echo "\n🔧 Please fix the errors above before proceeding with installation.\n";
 }
 
 echo "\n";
 
-function return_bytes($val) {
+function return_bytes($val)
+{
     $val = trim($val);
-    $last = strtolower($val[strlen($val)-1]);
+    $last = strtolower($val[strlen($val) - 1]);
     $val = (int) $val;
-    switch($last) {
+    switch ($last) {
         case 'g':
             $val *= 1024;
         case 'm':

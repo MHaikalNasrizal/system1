@@ -46,20 +46,24 @@ A comprehensive Laravel application featuring advanced facial recognition and li
 ## ⚡ Quick Start
 
 ### 🚀 Automated Installation
+
 For the fastest setup, use our automated installation scripts:
 
 **Windows:**
+
 ```batch
 setup.bat
 ```
 
 **Linux/Mac:**
+
 ```bash
 chmod +x setup.sh
 ./setup.sh
 ```
 
 ### 📋 System Requirements Check
+
 Before installation, verify your system meets all requirements:
 
 ```bash
@@ -67,6 +71,7 @@ php requirements-check.php
 ```
 
 ### 📖 Complete Installation Guide
+
 For detailed installation instructions, see **[INSTALLATION.md](INSTALLATION.md)**
 
 ## 🔧 Quick Setup
